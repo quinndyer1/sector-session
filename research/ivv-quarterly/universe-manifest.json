@@ -1,0 +1,781 @@
+{
+  "publication_convention": "Snapshot adopted only after 10 calendar days and prior-close availability.",
+  "asof_rule_source": "https://www.sec.gov/about/divisions-offices/division-investment-management/accounting-disclosure-information/adi-2025-15-website-posting-requirements",
+  "cap_policy": "IVV position is a lower bound where >=$1B; otherwise index large-cap proxy encoded as $1B. The published membership CSV stores the $1B eligibility floor in both cases, rather than underlying fund position values.",
+  "ticker_identity_policy": "Same ISIN class normalization; quarterly symbols reported as used at holdings date.",
+  "snapshots": [
+    {
+      "asof": "2021-09-30",
+      "available_date": "2021-10-10",
+      "member_count": 505,
+      "sectors": {
+        "XLB": 28,
+        "XLC": 27,
+        "XLE": 21,
+        "XLF": 65,
+        "XLI": 73,
+        "XLK": 75,
+        "XLP": 32,
+        "XLRE": 29,
+        "XLU": 28,
+        "XLV": 64,
+        "XLY": 63
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 63,
+        "ivv_large_cap_proxy": 442
+      },
+      "sha256": "4583a389fbdaf440178579c2ca8b1d74f622f065ccdd457461c81aaf4ecbf446",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20210930&includeConfig=true"
+    },
+    {
+      "asof": "2021-12-31",
+      "available_date": "2022-01-10",
+      "member_count": 505,
+      "sectors": {
+        "XLB": 28,
+        "XLC": 27,
+        "XLE": 21,
+        "XLF": 67,
+        "XLI": 72,
+        "XLK": 76,
+        "XLP": 32,
+        "XLRE": 29,
+        "XLU": 28,
+        "XLV": 64,
+        "XLY": 61
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 72,
+        "ivv_large_cap_proxy": 433
+      },
+      "sha256": "22ffe68593f3aa395c112155921f0ed2904a09c4d5922cf06a4f7cbeb6e9ed96",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20211231&includeConfig=true"
+    },
+    {
+      "asof": "2022-03-31",
+      "available_date": "2022-04-10",
+      "member_count": 505,
+      "sectors": {
+        "XLB": 28,
+        "XLC": 27,
+        "XLE": 21,
+        "XLF": 67,
+        "XLI": 72,
+        "XLK": 75,
+        "XLP": 32,
+        "XLRE": 29,
+        "XLU": 29,
+        "XLV": 65,
+        "XLY": 60
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 72,
+        "ivv_large_cap_proxy": 433
+      },
+      "sha256": "be4b2d9d8bb76744157b0aebef49baf94567d4cfe36f5dbcffaed46677500ff3",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20220331&includeConfig=true"
+    },
+    {
+      "asof": "2022-06-30",
+      "available_date": "2022-07-10",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 28,
+        "XLC": 26,
+        "XLE": 21,
+        "XLF": 66,
+        "XLI": 71,
+        "XLK": 76,
+        "XLP": 33,
+        "XLRE": 31,
+        "XLU": 29,
+        "XLV": 64,
+        "XLY": 58
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 63,
+        "ivv_large_cap_proxy": 440
+      },
+      "sha256": "87cfae326d48c7d4c6049212d7066b211059b8ac90639e4db462adb014357365",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20220630&includeConfig=true"
+    },
+    {
+      "asof": "2022-09-30",
+      "available_date": "2022-10-10",
+      "member_count": 505,
+      "sectors": {
+        "XLB": 28,
+        "XLC": 26,
+        "XLE": 22,
+        "XLF": 66,
+        "XLI": 72,
+        "XLK": 76,
+        "XLP": 33,
+        "XLRE": 32,
+        "XLU": 30,
+        "XLV": 64,
+        "XLY": 56
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 53,
+        "ivv_large_cap_proxy": 452
+      },
+      "sha256": "a671bf7dbb8cf4a3c4b492a34d31e74d6a628f981ae7b4f5a62364385a83f42e",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20220930&includeConfig=true"
+    },
+    {
+      "asof": "2022-12-30",
+      "available_date": "2023-01-09",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 29,
+        "XLC": 25,
+        "XLE": 23,
+        "XLF": 67,
+        "XLI": 70,
+        "XLK": 76,
+        "XLP": 33,
+        "XLRE": 31,
+        "XLU": 30,
+        "XLV": 63,
+        "XLY": 56
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 68,
+        "ivv_large_cap_proxy": 435
+      },
+      "sha256": "b95168a056d5efbf76f1c07d23bd24555df9525fa757a5ef5280deafa2d93df2",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20221230&includeConfig=true"
+    },
+    {
+      "asof": "2023-03-31",
+      "available_date": "2023-04-10",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 29,
+        "XLC": 24,
+        "XLE": 23,
+        "XLF": 73,
+        "XLI": 73,
+        "XLK": 66,
+        "XLP": 37,
+        "XLRE": 30,
+        "XLU": 30,
+        "XLV": 65,
+        "XLY": 53
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 67,
+        "ivv_large_cap_proxy": 436
+      },
+      "sha256": "d1f8deb304e46ba64a6ff4f850d5d8767082278088218dfb486ad03d54712036",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20230331&includeConfig=true"
+    },
+    {
+      "asof": "2023-06-30",
+      "available_date": "2023-07-10",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 29,
+        "XLC": 23,
+        "XLE": 23,
+        "XLF": 72,
+        "XLI": 76,
+        "XLK": 65,
+        "XLP": 37,
+        "XLRE": 30,
+        "XLU": 30,
+        "XLV": 65,
+        "XLY": 53
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 72,
+        "ivv_large_cap_proxy": 431
+      },
+      "sha256": "3580de7a9c611d27902b18a4d81bec4b0a003b3efc9ce292b292691d85e4c8bd",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20230630&includeConfig=true"
+    },
+    {
+      "asof": "2023-09-29",
+      "available_date": "2023-10-09",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 29,
+        "XLC": 23,
+        "XLE": 23,
+        "XLF": 72,
+        "XLI": 75,
+        "XLK": 65,
+        "XLP": 38,
+        "XLRE": 31,
+        "XLU": 30,
+        "XLV": 65,
+        "XLY": 52
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 68,
+        "ivv_large_cap_proxy": 435
+      },
+      "sha256": "ec4d94222f1b28bddf44a33d4c151c15d8486267e1bbe49700b9c7803517bb80",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20230929&includeConfig=true"
+    },
+    {
+      "asof": "2023-12-29",
+      "available_date": "2024-01-08",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 28,
+        "XLC": 22,
+        "XLE": 23,
+        "XLF": 72,
+        "XLI": 78,
+        "XLK": 64,
+        "XLP": 38,
+        "XLRE": 31,
+        "XLU": 30,
+        "XLV": 64,
+        "XLY": 53
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 87,
+        "ivv_large_cap_proxy": 416
+      },
+      "sha256": "13084ed35bdd3be5f96610660cd8b765c9a56639243ba043b0583276d07cb448",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20231229&includeConfig=true"
+    },
+    {
+      "asof": "2024-03-28",
+      "available_date": "2024-04-07",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 28,
+        "XLC": 22,
+        "XLE": 23,
+        "XLF": 71,
+        "XLI": 78,
+        "XLK": 65,
+        "XLP": 38,
+        "XLRE": 31,
+        "XLU": 30,
+        "XLV": 64,
+        "XLY": 53
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 97,
+        "ivv_large_cap_proxy": 406
+      },
+      "sha256": "d86d6e135538fd5fe722ac183551376e9ec17ff6e5ebab98860b031a358c45f1",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20240328&includeConfig=true"
+    },
+    {
+      "asof": "2024-06-28",
+      "available_date": "2024-07-08",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 28,
+        "XLC": 22,
+        "XLE": 22,
+        "XLF": 71,
+        "XLI": 78,
+        "XLK": 67,
+        "XLP": 38,
+        "XLRE": 31,
+        "XLU": 31,
+        "XLV": 63,
+        "XLY": 52
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 95,
+        "ivv_large_cap_proxy": 408
+      },
+      "sha256": "de95caa0eed9117cb2feaf12f99cb6235b2e9acaf1f95ecde2bd44d10e8fcd81",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20240628&includeConfig=true"
+    },
+    {
+      "asof": "2024-09-30",
+      "available_date": "2024-10-10",
+      "member_count": 502,
+      "sectors": {
+        "XLB": 28,
+        "XLC": 22,
+        "XLE": 22,
+        "XLF": 72,
+        "XLI": 78,
+        "XLK": 68,
+        "XLP": 38,
+        "XLRE": 31,
+        "XLU": 31,
+        "XLV": 62,
+        "XLY": 50
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 106,
+        "ivv_large_cap_proxy": 396
+      },
+      "sha256": "d9f8dd18107ddb1e0b70f063c88fbdb2c47c0b41008ea56b5e7fd2de41f0e4e4",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20240930&includeConfig=true"
+    },
+    {
+      "asof": "2024-12-31",
+      "available_date": "2025-01-10",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 28,
+        "XLC": 22,
+        "XLE": 22,
+        "XLF": 73,
+        "XLI": 78,
+        "XLK": 69,
+        "XLP": 38,
+        "XLRE": 31,
+        "XLU": 31,
+        "XLV": 61,
+        "XLY": 50
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 109,
+        "ivv_large_cap_proxy": 394
+      },
+      "sha256": "c503c71c3362a853b527704687de76fe7ad57c0f1b18aa9890635d606186af0e",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20241231&includeConfig=true"
+    },
+    {
+      "asof": "2025-03-31",
+      "available_date": "2025-04-10",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 26,
+        "XLC": 23,
+        "XLE": 23,
+        "XLF": 73,
+        "XLI": 78,
+        "XLK": 69,
+        "XLP": 38,
+        "XLRE": 31,
+        "XLU": 31,
+        "XLV": 60,
+        "XLY": 51
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 116,
+        "ivv_large_cap_proxy": 387
+      },
+      "sha256": "00e482c226d94e718dd8e1196742aab2e9956ef3718c24d64b8d70cbd06aa13a",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20250331&includeConfig=true"
+    },
+    {
+      "asof": "2025-06-30",
+      "available_date": "2025-07-10",
+      "member_count": 504,
+      "sectors": {
+        "XLB": 26,
+        "XLC": 23,
+        "XLE": 23,
+        "XLF": 73,
+        "XLI": 79,
+        "XLK": 69,
+        "XLP": 38,
+        "XLRE": 31,
+        "XLU": 31,
+        "XLV": 60,
+        "XLY": 51
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 121,
+        "ivv_large_cap_proxy": 383
+      },
+      "sha256": "f668936ccdfdaf6dd8aa658afbd357cbe25b62bc9bd754d7523554a882da86d7",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20250630&includeConfig=true"
+    },
+    {
+      "asof": "2025-09-30",
+      "available_date": "2025-10-10",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 26,
+        "XLC": 24,
+        "XLE": 22,
+        "XLF": 75,
+        "XLI": 79,
+        "XLK": 68,
+        "XLP": 37,
+        "XLRE": 31,
+        "XLU": 31,
+        "XLV": 60,
+        "XLY": 50
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 128,
+        "ivv_large_cap_proxy": 375
+      },
+      "sha256": "f5398e8e343cdab6e5aea013646f07402b73ab89de624cc53b6cee55d638adf5",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20250930&includeConfig=true"
+    },
+    {
+      "asof": "2025-12-31",
+      "available_date": "2026-01-10",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 26,
+        "XLC": 23,
+        "XLE": 22,
+        "XLF": 76,
+        "XLI": 80,
+        "XLK": 70,
+        "XLP": 36,
+        "XLRE": 31,
+        "XLU": 31,
+        "XLV": 60,
+        "XLY": 48
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 133,
+        "ivv_large_cap_proxy": 370
+      },
+      "sha256": "b7cf8a721e7b4559df76fd6267f0d1415d77d62e9dfc96d0b1fa2774eda2f57c",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20251231&includeConfig=true"
+    },
+    {
+      "asof": "2026-03-31",
+      "available_date": "2026-04-10",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 26,
+        "XLC": 23,
+        "XLE": 22,
+        "XLF": 76,
+        "XLI": 79,
+        "XLK": 73,
+        "XLP": 35,
+        "XLRE": 31,
+        "XLU": 31,
+        "XLV": 59,
+        "XLY": 48
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 135,
+        "ivv_large_cap_proxy": 368
+      },
+      "sha256": "4f64dde26ea7f8666390ea2127e298aa5e0d919393f912c6ee0abf4c45948e3d",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20260331&includeConfig=true"
+    },
+    {
+      "asof": "2026-06-30",
+      "available_date": "2026-07-10",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 26,
+        "XLC": 23,
+        "XLE": 21,
+        "XLF": 76,
+        "XLI": 81,
+        "XLK": 74,
+        "XLP": 34,
+        "XLRE": 31,
+        "XLU": 31,
+        "XLV": 59,
+        "XLY": 47
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 156,
+        "ivv_large_cap_proxy": 347
+      },
+      "sha256": "7591c275822d3ef2eeeaeda027ad24c3869f41d0bf82eec04c27e5e4599a143e",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20260630&includeConfig=true"
+    },
+    {
+      "asof": "2026-09-30",
+      "available_date": "2026-10-10",
+      "member_count": 503,
+      "sectors": {
+        "XLB": 25,
+        "XLC": 23,
+        "XLE": 21,
+        "XLF": 76,
+        "XLI": 83,
+        "XLK": 74,
+        "XLP": 33,
+        "XLRE": 30,
+        "XLU": 31,
+        "XLV": 60,
+        "XLY": 47
+      },
+      "cap_evidence": {
+        "issuer_position_lower_bound": 149,
+        "ivv_large_cap_proxy": 354
+      },
+      "sha256": "81ee657536f9ff9db2fd200d5edfe141d30a85e1073cd890db59dac5c3d83b92",
+      "url": "https://www.ishares.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings&locale=en_US&portfolioId=239726&targetSite=us-ishares&userType=individual&excludeContent=true&asOfDate=20260930&includeConfig=true"
+    }
+  ],
+  "excluded": [
+    {
+      "asof": "2024-09-30",
+      "ticker": "AMTM",
+      "isin": "US0239391016",
+      "issuer": "AMENTUM HOLDINGS INC",
+      "reason": "Unmapped issuer sector Other"
+    },
+    {
+      "asof": "2026-06-30",
+      "ticker": "HOLX",
+      "isin": "US436CVR0216",
+      "issuer": "HOLOGIC INC",
+      "reason": "Hologic merger contingent value right"
+    },
+    {
+      "asof": "2026-09-30",
+      "ticker": "HOLX",
+      "isin": "US436CVR0216",
+      "issuer": "HOLOGIC INC",
+      "reason": "Hologic merger contingent value right"
+    }
+  ],
+  "symbol_isin_changes": {
+    "AMCR": [
+      "JE00BJ1F3079",
+      "JE00BV7DQ550"
+    ],
+    "ANET": [
+      "US0404131064",
+      "US0404132054"
+    ],
+    "APTV": [
+      "JE00B783TY65",
+      "JE00BTDN8H13"
+    ],
+    "BG": [
+      "BMG169621056",
+      "CH1300646267"
+    ],
+    "BLK": [
+      "US09247X1019",
+      "US09290D1019"
+    ],
+    "CCL": [
+      "BMG2004J1036",
+      "PA1436583006"
+    ],
+    "COO": [
+      "US2166484020",
+      "US2166485019"
+    ],
+    "DD": [
+      "US26614N1028",
+      "US26614N2018"
+    ],
+    "FRT": [
+      "US3137451015",
+      "US3137472060"
+    ],
+    "HON": [
+      "US4385161066",
+      "US4385162056"
+    ],
+    "J": [
+      "US4698141078",
+      "US46982L1089"
+    ],
+    "LH": [
+      "US5049221055",
+      "US50540R4092"
+    ],
+    "LIN": [
+      "IE000S9YS762",
+      "IE00BZ12WP82"
+    ],
+    "LRCX": [
+      "US5128071082",
+      "US5128073062"
+    ],
+    "OKE": [
+      "US30609A1097",
+      "US6826801036"
+    ],
+    "SMCI": [
+      "US86800U1043",
+      "US86800U3023"
+    ],
+    "TEL": [
+      "CH0102993182",
+      "IE000IVNQZ81"
+    ],
+    "XOM": [
+      "US30231G1022",
+      "US30233Q1085"
+    ]
+  },
+  "same_isin_aliases": {
+    "BMG3223R1088": [
+      [
+        "2021-09-30",
+        "RE"
+      ],
+      [
+        "2023-09-29",
+        "EG"
+      ]
+    ],
+    "IE00BDB6Q211": [
+      [
+        "2021-09-30",
+        "WLTW"
+      ],
+      [
+        "2022-03-31",
+        "WTW"
+      ]
+    ],
+    "US03073E1055": [
+      [
+        "2021-09-30",
+        "ABC"
+      ],
+      [
+        "2023-09-29",
+        "COR"
+      ]
+    ],
+    "US0367521038": [
+      [
+        "2021-09-30",
+        "ANTM"
+      ],
+      [
+        "2022-06-30",
+        "ELV"
+      ]
+    ],
+    "US0584981064": [
+      [
+        "2021-09-30",
+        "BLL"
+      ],
+      [
+        "2022-06-30",
+        "BALL"
+      ]
+    ],
+    "US0640581007": [
+      [
+        "2021-09-30",
+        "BK"
+      ],
+      [
+        "2026-06-30",
+        "BNY"
+      ]
+    ],
+    "US1270971039": [
+      [
+        "2021-09-30",
+        "COG"
+      ],
+      [
+        "2021-12-31",
+        "CTRA"
+      ]
+    ],
+    "US15677J1088": [
+      [
+        "2021-09-30",
+        "CDAY"
+      ],
+      [
+        "2024-03-28",
+        "DAY"
+      ]
+    ],
+    "US2787681061": [
+      [
+        "2026-03-31",
+        "SATS"
+      ],
+      [
+        "2026-06-30",
+        "ECHO"
+      ]
+    ],
+    "US29476L1070": [
+      [
+        "2021-09-30",
+        "EQR"
+      ],
+      [
+        "2026-09-30",
+        "VMRK"
+      ]
+    ],
+    "US30303M1027": [
+      [
+        "2021-09-30",
+        "FB"
+      ],
+      [
+        "2022-06-30",
+        "META"
+      ]
+    ],
+    "US3377381088": [
+      [
+        "2021-09-30",
+        "FISV"
+      ],
+      [
+        "2023-06-30",
+        "FI"
+      ]
+    ],
+    "US42250P1030": [
+      [
+        "2021-09-30",
+        "PEAK"
+      ],
+      [
+        "2024-03-28",
+        "DOC"
+      ]
+    ],
+    "US5717481023": [
+      [
+        "2021-09-30",
+        "MMC"
+      ],
+      [
+        "2026-03-31",
+        "MRSH"
+      ]
+    ],
+    "US6687711084": [
+      [
+        "2021-09-30",
+        "NLOK"
+      ],
+      [
+        "2022-12-30",
+        "GEN"
+      ]
+    ],
+    "US7140461093": [
+      [
+        "2021-09-30",
+        "PKI"
+      ],
+      [
+        "2023-06-30",
+        "RVTY"
+      ]
+    ],
+    "US92556H2067": [
+      [
+        "2021-09-30",
+        "VIAC"
+      ],
+      [
+        "2022-03-31",
+        "PARA"
+      ]
+    ]
+  }
+}
