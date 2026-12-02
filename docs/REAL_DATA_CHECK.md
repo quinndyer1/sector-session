@@ -1,0 +1,18 @@
+# December 1, 2026 ETF data integration check
+
+This check replayed SPY and all 11 sector ETFs through the CSV reader, prior-close feature preparation, sector filters, and session engine. It used historical bars retrieved on December 2, 2026. The check covers data compatibility, trading hours, and ETF eligibility calculations. It cannot establish stock-selection performance.
+
+| Check | Observed result |
+|---|---|
+| Prior-close inputs | All 12 ETFs had 90 trading days of closing price and volume from July 24 through November 30. The 1,080 symbol-days passed feature preparation. |
+| Session replay | All 936 regular-session bars formed 78 complete, consecutive five-minute batches of 12 symbols each. The first batch ended at 09:35 ET and the last at 16:00 ET. The engine reached its scheduled close. |
+| ETF price rules before breadth | XLC and XLY met all five prior-close rank, absolute-return, and excess-return tests. Of those two, XLC also passed the intraday price test using the completed bar ending at 10:15 ET. |
+| Stock breadth and entries | The input contained only ETFs. All 11 sectors therefore failed the required breadth count, and the unmodified engine admitted no sectors or trades. No historical stock universe, fills, performance, or broker connectivity was validated by this check. |
+
+## Sources and reproduction
+
+1. Obtain the US trading-day calendar. Include the last 90 sessions preceding December 1 with `replay=0`, and December 1 with `replay=1`. November 27 closed at 13:00 ET. The check used Longbridge’s trading-days connector. Its historical quote connector denied the SPY five-minute request, so the price source was Yahoo Finance. [Longbridge calendar](https://open.longbridge.com/docs/market/trade-days) · [NYSE hours and holidays](https://www.nyse.com/trade/hours-calendars)
+2. Collect exchange-local daily closes and share volume for SPY, XLB, XLC, XLE, XLF, XLI, XLK, XLP, XLRE, XLU, XLV, and XLY. For a close-to-close price comparison use Yahoo Finance’s `indicators.quote.close` and `volume` fields. Request split events and check their effective dates. The check found no split events for these ETFs over the requested period. The requests used the Yahoo Finance chart path `/v8/finance/chart/{symbol}` on `query1.finance.yahoo.com` with `interval=1d`, `events=splits` and Unix-second `period1` and `period2` endpoints. Only July 24 through November 30 entered the snapshot. Historical feeds can subsequently revise records. [Yahoo Finance SPY history](https://finance.yahoo.com/quote/SPY/history/)
+3. Obtain the December 1 five-minute tape from the same source using `interval=5m`. Use midnight New York time at December 1 and December 2 as the two bounds. Convert Unix timestamps to America/New_York, keep regular bar starts at or after 09:30 and before 16:00, and add five minutes to produce the end timestamps required by this project. Sort by end timestamp and symbol. Historical intraday data availability depends on the vendor's retention window.
+4. Write the calendar, daily history, ETF membership, and five-minute bars in the project CSV format. Mark each instrument as `etf` and use 0 for its unused cap. Run `python -m sector_session.data --data DIR`. Iterate `data.sessions(Path(DIR))`, instantiate `Session(daily, 100000, close_time)`, and call `step(batch)` for every batch. Require all 12 symbols at every step and confirm `session.closed` after batch 78.
+5. For the price-only diagnostic, take the sector audit from `strategy.shortlist(daily)`. Keep each row whose failed checks are a subset of `{"breadth_universe", "breadth_share"}`. Pass that temporary set, the snapshot, and the 10:15 batch to `strategy.activate`. The engine itself uses the full shortlist with both breadth checks enabled.

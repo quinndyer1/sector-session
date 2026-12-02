@@ -1,0 +1,22 @@
+name: Trading engine tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -v
+      - name: Run full simulated session
+        run: |
+          set -eo pipefail
+          python -m sector_session.demo --out private/demo
+          python -m sector_session backtest --data private/demo --out runs/demo --holdout 2024-11-29
+          python -m sector_session stream --data private/demo --date 2024-11-26 | python -m sector_session paper --data private/demo --date 2024-11-26 --journal private/demo.sqlite
