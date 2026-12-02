@@ -62,6 +62,10 @@ Use completed regular-session bars and historical membership that was knowable a
 
 Run `python -m sector_session.data --data private/market` to build the prior-close snapshots. An ETF-only input can check prices and timing, but its stock breadth is zero. The authenticated [Alpaca market data adapter](docs/FEED.md) can download an intraday tape or supply a forward session. The demo shows all required file layouts.
 
+## Run an Alpaca backtest on GitHub
+
+The manual **Alpaca historical backtest** workflow downloads consolidated historical bars, compares the original rules with sector filtering disabled, and reruns both at doubled costs. It uses a dated large-cap sample. [Connect Alpaca Paper and run the workflow](docs/ALPACA_BACKTEST.md)
+
 ## Paper execution
 
 Replay a saved day through the paper journal:

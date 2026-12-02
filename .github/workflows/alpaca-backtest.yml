@@ -1,0 +1,94 @@
+name: Alpaca historical backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      sample:
+        description: Replay window
+        type: choice
+        options:
+          - study
+          - smoke
+        default: study
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alpaca-historical-backtest
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - name: Prepare the dated study inputs
+        env:
+          SAMPLE: ${{ inputs.sample }}
+        run: |
+          cp -r research/ivv-2026-09-30 "$RUNNER_TEMP/seed"
+          python - "$RUNNER_TEMP/seed/calendar.csv" <<'PY'
+          import csv
+          import os
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          with path.open() as stream:
+              rows = list(csv.DictReader(stream))
+          if os.environ["SAMPLE"] == "smoke":
+              for row in rows:
+                  row["replay"] = "1" if row["date"] == "2026-12-01" else "0"
+          with path.open("w", newline="") as stream:
+              writer = csv.DictWriter(stream, ["date", "close", "replay"])
+              writer.writeheader()
+              writer.writerows(rows)
+          PY
+      - name: Download historical SIP data from Alpaca
+        env:
+          APCA_API_KEY_ID: ${{ secrets.ALPACA_PAPER_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        run: |
+          if [[ -z "$APCA_API_KEY_ID" || -z "$APCA_API_SECRET_KEY" ]]; then
+            echo "::error::Add ALPACA_PAPER_KEY_ID and ALPACA_PAPER_SECRET_KEY in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          python -m sector_session.alpaca_backfill --data "$RUNNER_TEMP/seed" \
+            --out "$RUNNER_TEMP/market" --exclude-incomplete-equities
+      - name: Compare policies at base and doubled execution costs
+        env:
+          SAMPLE: ${{ inputs.sample }}
+        run: |
+          start=2026-10-06
+          if [[ "$SAMPLE" == smoke ]]; then
+            start=2026-12-01
+          fi
+          mkdir -p results
+          python -m sector_session.compare --data "$RUNNER_TEMP/market" --out results/base --holdout "$start"
+          printf '{"slippage_bps": 4, "fee_per_share": 0.01}\n' > "$RUNNER_TEMP/double-cost.json"
+          python -m sector_session.compare --data "$RUNNER_TEMP/market" --out results/double-cost \
+            --holdout "$start" --config "$RUNNER_TEMP/double-cost.json"
+          cp "$RUNNER_TEMP/market/alpaca-source.json" results/
+          {
+            echo '### Base cost comparison'
+            echo
+            echo '```json'
+            cat results/base/comparison.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload study results
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sector-session-alpaca-${{ inputs.sample }}
+          path: results/
+          retention-days: 14
+          if-no-files-found: error
