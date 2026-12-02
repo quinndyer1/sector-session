@@ -54,9 +54,18 @@ class Alpaca:
                     return json.load(response)
             except HTTPError as error:
                 if error.code not in (429, 500, 502, 503, 504) or attempt == 4:
-                    raise RuntimeError(
-                        f"Market-data provider HTTP {error.code}; verify SIP access and credentials"
-                    ) from None
+                    detail = ""
+                    try:
+                        body = json.loads(error.read(4096))
+                        message = body.get("message", "") if isinstance(body, dict) else ""
+                        if isinstance(message, str):
+                            for value in self.headers.values():
+                                if value:
+                                    message = message.replace(value, "[redacted]")
+                            detail = " " + " ".join(message.split())[:300] if message else ""
+                    except (ValueError, OSError):
+                        pass
+                    raise RuntimeError(f"Market-data provider HTTP {error.code}.{detail}") from None
                 wait = retry_delay(error.headers, attempt)
                 if wait > 120:
                     raise RuntimeError(f"Provider requested a {wait:.0f}s delay; retry later")
