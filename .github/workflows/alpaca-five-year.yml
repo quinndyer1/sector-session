@@ -60,6 +60,38 @@ jobs:
         run: |
           cp "$RUNNER_TEMP/seed/alpaca-reference.json" "$RUNNER_TEMP/seed/universe-manifest.json" results/
           git rev-parse HEAD > results/code-commit.txt
+          python - <<'PYCODE'
+          import json
+          import os
+          from pathlib import Path
+
+          result = json.loads(Path("results/comparison.json").read_text())
+          book_metrics = ("sessions", "trades", "net_pnl", "net_return", "max_bar_close_drawdown", "no_trade_days")
+          concise = {}
+          for cost in ("base", "double_cost"):
+              concise[cost] = {}
+              for policy in ("filtered", "unrestricted"):
+                  segments = result["costs"][cost][policy]
+                  concise[cost][policy] = {
+                      year: {k: segment[k] for k in book_metrics}
+                      for year, segment in segments.items()
+                  }
+          report = dict(requested_sessions=result["requested_sessions"],
+                        excluded_sessions=len(result["excluded_sessions"]),
+                        coverage=result["coverage"], books=concise)
+          print("STUDY_RESULT " + json.dumps(report, separators=(",", ":")))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("### Five-year strategy replay\n\n")
+              summary.write(f"{report['requested_sessions']} sessions requested. "
+                            f"{report['excluded_sessions']} excluded for benchmark coverage.\n\n")
+              summary.write("| Costs | Sector gate | Trades | Net P&L | Maximum drawdown |\n")
+              summary.write("|---|---|---:|---:|---:|\n")
+              for cost, policies in concise.items():
+                  for policy, segments in policies.items():
+                      r = segments["all"]
+                      summary.write(f"| {cost} | {policy} | {r['trades']} | "
+                                    f"${r['net_pnl']:,.2f} | {r['max_bar_close_drawdown']:.2%} |\n")
+          PYCODE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sector-session-alpaca-${{ inputs.window }}
