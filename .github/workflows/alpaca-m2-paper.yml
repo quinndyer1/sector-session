@@ -1,0 +1,106 @@
+name: Alpaca M2 Paper
+
+on:
+  schedule:
+    - cron: '26 9 * * 1-5'
+      timezone: America/New_York
+    - cron: '38 9 * * 1-5'
+      timezone: America/New_York
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/alpaca-m2-paper.yml
+      - sector_session/alpaca_m2_paper.py
+      - tests/test_alpaca_m2_paper.py
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: alpaca-m2-paper
+  cancel-in-progress: false
+
+jobs:
+  paper:
+    if: github.repository == 'quinndyer1/sector-session' && github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || vars.M2_PAPER_PAUSED != 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    env:
+      M2_ARTIFACT: alpaca-m2-paper-ledger
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - name: Check the paper strategy
+        run: python -m unittest discover -s tests -p test_alpaca_m2_paper.py -v
+      - name: Verify Alpaca Paper and completed SIP bars
+        if: github.event_name != 'schedule'
+        env:
+          APCA_API_KEY_ID: ${{ secrets.ALPACA_PAPER_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        shell: bash
+        run: python -m sector_session.alpaca_m2_paper verify | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Restore the private paper ledger
+        if: github.event_name == 'schedule'
+        id: restore
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        shell: bash
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/alpaca-m2"
+          mkdir -p "$d/restore" "$d/export" "$d/gnupg"
+          export GNUPGHOME="$d/gnupg"
+          : > "$d/paper_ledger.jsonl"
+          previous=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=${M2_ARTIFACT}&per_page=100" \
+            --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")] | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [[ -n "$previous" ]]; then
+            gh run download "$previous" --repo "$GITHUB_REPOSITORY" --name "$M2_ARTIFACT" --dir "$d/restore"
+            printf '%s\n' "$APCA_API_SECRET_KEY" |
+              gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 0 \
+                --output "$d/paper_ledger.jsonl" --decrypt "$d/restore/paper_ledger.jsonl.gpg"
+          fi
+          sha256sum "$d/paper_ledger.jsonl" > "$d/restored.sha256"
+      - name: Rebalance Alpaca Paper during the opening window
+        if: github.event_name == 'schedule'
+        env:
+          APCA_API_KEY_ID: ${{ secrets.ALPACA_PAPER_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        shell: bash
+        run: |
+          umask 077
+          python -m sector_session.alpaca_m2_paper trade --ledger "$RUNNER_TEMP/alpaca-m2/paper_ledger.jsonl" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Encrypt the updated private ledger
+        id: encrypt
+        if: always() && github.event_name == 'schedule' && steps.restore.outcome == 'success'
+        env:
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        shell: bash
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/alpaca-m2"
+          if sha256sum --status -c "$d/restored.sha256"; then
+            exit 0
+          fi
+          export GNUPGHOME="$d/gnupg"
+          printf '%s\n' "$APCA_API_SECRET_KEY" |
+            gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 0 \
+              --symmetric --cipher-algo AES256 \
+              --output "$d/export/paper_ledger.jsonl.gpg" "$d/paper_ledger.jsonl"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Save encrypted paper journal
+        if: always() && steps.encrypt.outputs.ready == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ env.M2_ARTIFACT }}
+          path: ${{ runner.temp }}/alpaca-m2/export/paper_ledger.jsonl.gpg
+          retention-days: 90
+          if-no-files-found: error
