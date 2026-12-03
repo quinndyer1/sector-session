@@ -310,6 +310,77 @@ def execute_order(api, day, key, journal, prefix, symbol, side, fields):
     return details
 
 
+
+def append_fills(api, key, journal):
+    """Read individual executions, including activity that arrives after an order update."""
+    orders, known, filled = {}, set(), {}
+    for record in journal.records:
+        if record["account"] != key:
+            continue
+        if record["event"] == "order_update":
+            order = record["order"]
+            orders[order["id"]] = (record["day"], order)
+        if record["event"] == "fill":
+            trade = record["fill"]
+            known.add(trade["id"])
+            oid = trade["order_id"]
+            filled[oid] = filled.get(oid, ZERO) + decimal(trade["qty"])
+    for oid, (day, order) in orders.items():
+        expected = decimal(order.get("filled_qty") or "0")
+        if filled.get(oid, ZERO) >= expected:
+            continue
+        params = dict(order_id=oid, direction="asc", page_size=100)
+        tokens = set()
+        while True:
+            page = get(api, "/account/activities/FILL", **params)
+            if len(page) > 100:
+                raise SessionError("Unexpected fill-activity page size")
+            for trade in page:
+                if (trade["order_id"], trade["symbol"], trade["side"]) != (
+                        oid, order["symbol"], order["side"]):
+                    raise SessionError("Fill activity differs from the paper order")
+                if decimal(trade["qty"]) <= 0 or decimal(trade["price"]) <= 0:
+                    raise SessionError("Invalid quantity or price in paper fill activity")
+                if trade["id"] not in known:
+                    fields = ("id", "order_id", "symbol", "side", "type", "qty", "price",
+                              "cum_qty", "leaves_qty", "transaction_time")
+                    journal.add(day, key, "fill", client_order_id=order["client_order_id"],
+                                fill={field: trade.get(field) for field in fields})
+                    known.add(trade["id"])
+            if len(page) < 100:
+                break
+            token = page[-1]["id"]
+            if token in tokens:
+                raise SessionError("Repeated fill-activity page token")
+            tokens.add(token)
+            params["page_token"] = token
+
+
+def reconcile_fill_ledger(api, key, journal):
+    try:
+        append_fills(api, key, journal)
+    except (BrokerError, SessionError, KeyError, TypeError, InvalidOperation):
+        print("Alpaca fill activity is temporarily unavailable. The next run will retry.",
+              file=sys.stderr)
+
+
+def after_sales(api, key, plan):
+    """Allow the paper positions endpoint to catch up to confirmed sell fills."""
+    for attempt in range(6):
+        account, current_key, positions = account_snapshot(api)
+        if current_key != key:
+            raise SessionError("Paper account changed during the session")
+        pending = any(
+            decimal(positions.get(symbol, {}).get("qty", "0"))
+            > decimal(plan["positions"][symbol]["qty"]) - decimal(qty) + SHARE
+            for symbol, qty in plan["sells"].items()
+        )
+        if not pending:
+            return account, positions
+        if attempt < 5:
+            time.sleep(2)
+    raise SessionError("Alpaca positions have not yet reflected the sell fills")
+
 def execute_plan(api, day, key, journal, prefix, plan, seen):
     restored = 0
     for symbol, qty in plan["sells"].items():
@@ -320,9 +391,7 @@ def execute_plan(api, day, key, journal, prefix, plan, seen):
             execute_order(api, day, key, journal, prefix, symbol, "buy", {})
             restored += 1
     orders_open(api)
-    account, current_key, positions = account_snapshot(api)
-    if current_key != key:
-        raise SessionError("Paper account changed during the session")
+    account, positions = after_sales(api, key, plan)
     available = free_cash(account, decimal(plan["equity"]))
     gaps = {
         symbol: max(decimal(plan["targets"][symbol]) - value(positions, symbol), ZERO)
@@ -363,12 +432,15 @@ def run(api, fetch, journal, *, verify=False):
         check_assets(api)
         account_snapshot(api)
         orders_open(api)
+        if not isinstance(get(api, "/account/activities/FILL", page_size=1), list):
+            raise SessionError("Alpaca fill activity response is invalid")
         signal = compute_signal(fetch, day, sessions)
-        print(f"Verified Alpaca Paper account, fractional eligibility for {', '.join(BOOK)}, "
+        print(f"Verified Alpaca Paper account, fill activity, fractional eligibility for {', '.join(BOOK)}, "
               f"and {signal['bar_count']} completed SIP SPY sessions through {signal['signal_date']}.")
         return
 
-    account, key, _ = account_snapshot(api)
+    _, key, _ = account_snapshot(api)
+    reconcile_fill_ledger(api, key, journal)
     history = journal.session(day, key)
     if any(r["event"] in ("complete", "hold") for r in history):
         print(f"{day} paper session already processed.")
@@ -397,7 +469,10 @@ def run(api, fetch, journal, *, verify=False):
             print(f"{day} paper exposure inside the 0.25x buffer.")
             return
         journal.add(day, key, "plan", plan=plan)
-    sold, bought = execute_plan(api, day, key, journal, prefix, plan, seen)
+    try:
+        sold, bought = execute_plan(api, day, key, journal, prefix, plan, seen)
+    finally:
+        reconcile_fill_ledger(api, key, journal)
     print(f"{day} paper rebalance completed with {sold} sell and {bought} buy orders.")
 
 

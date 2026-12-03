@@ -34,9 +34,11 @@ shows check and execution results. To pause, disable this workflow in
 GitHub Actions or set the repository Actions variable `M2_PAPER_PAUSED`
 to `true`.
 
-The rolling JSONL ledger includes signal and rebalance equity, positions,
-order quantities, fill sizes, prices, and timestamps. It also includes
-an arrival midpoint from Alpaca IEX when a valid recent quote is available.
+The rolling JSONL ledger includes the volatility signal, target and actual
+exposure, equity, positions, and individual fill sizes, prices and timestamps.
+The runner checks Alpaca's fill activity again on subsequent runs to pick up
+delayed reports. It records the arrival midpoint from Alpaca IEX when a
+valid recent quote is available. [Alpaca fill activity](https://docs.alpaca.markets/us/docs/account-activities)
 The workflow saves it with AES-256 encryption because this repository is
 public. Download the latest `alpaca-m2-paper-ledger` artifact on GitHub
 Actions, then decrypt with `gpg --output paper_ledger.jsonl --decrypt

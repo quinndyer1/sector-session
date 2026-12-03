@@ -2,6 +2,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import json
 import unittest
 from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
@@ -95,6 +96,20 @@ class Broker:
             if parse_qs(url.query)["status"][0] == "open":
                 return []
             return list(self.orders.values())
+        if resource == "/account/activities/FILL":
+            ids = parse_qs(url.query).get("order_id", [])
+            if not ids:
+                return []
+            order = self.orders[ids[0]]
+            qty = D(order["filled_qty"])
+            number = 2 if order["symbol"] == "SPY" else 1
+            return [
+                dict(id=f"{order['id']}-{i}", order_id=order["id"], symbol=order["symbol"],
+                     side=order["side"], qty=str(qty/number), price="100",
+                     type="fill" if i == number else "partial_fill",
+                     transaction_time="2026-12-04T14:32:05Z")
+                for i in range(1, number + 1)
+            ]
         raise AssertionError(path)
 
 
@@ -137,17 +152,21 @@ class M2PaperTests(unittest.TestCase):
             run(api, bars, journal)
             self.assertEqual(api.writes, [("sell", "SGOV"), ("buy", "SPY"), ("buy", "UPRO")])
             self.assertGreaterEqual(api.cash, D("50"))
-            self.assertEqual(journal.records[-1]["event"], "complete")
+            self.assertEqual(sum(r["event"] == "complete" for r in journal.records), 1)
+            fills = [r["fill"] for r in journal.records if r["event"] == "fill"]
+            self.assertEqual(len(fills), 4)
+            self.assertEqual(sum(f["type"] == "partial_fill" for f in fills), 1)
 
             # Re-create the interrupted journal after the first fill. The broker
             # already has the orders, so resuming must not send them again.
             kept = journal.records[:2]
-            import json
             journal.path.write_text("".join(json.dumps(r) + "\n" for r in kept))
             run(api, bars, Journal(journal.path))
             self.assertEqual(len(api.writes), 3)
-            run(api, bars, Journal(journal.path))
+            retry = Journal(journal.path)
+            run(api, bars, retry)
             self.assertEqual(len(api.writes), 3)
+            self.assertEqual(sum(r["event"] == "fill" for r in retry.records), 4)
 
     def test_verify_does_not_submit_orders_and_other_holdings_block_trading(self):
         api = Broker()
