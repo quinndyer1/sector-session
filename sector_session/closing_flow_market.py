@@ -91,7 +91,7 @@ def daily(client, symbols):
     params = dict(
         symbols=",".join(symbols), timeframe="1Day", adjustment="split",
         start=utc_stamp(local_at(FIRST, 0, 0)),
-        end=utc_stamp(local_at(LAST + timedelta(days=1), 0, 0) - timedelta(microseconds=1)),
+        end=utc_stamp(local_at(LAST, 16, 0)),
     )
     for symbol, bar in client.pages("bars", params):
         d = datetime.fromisoformat(bar["t"]).astimezone(NY).date()
