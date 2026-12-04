@@ -25,7 +25,7 @@ jobs:
         run: |
           umask 077
           mkdir -p "$RUNNER_TEMP/underlying-moc"
-          cat > "$RUNNER_TEMP/closing-flow/recipient.pem" <<'CERT'
+          cat > "$RUNNER_TEMP/underlying-moc/recipient.pem" <<'CERT'
           -----BEGIN CERTIFICATE-----
           MIIEJzCCAo+gAwIBAgIUAjL+sCX4u8h5mpooD3zKTUIZoykwDQYJKoZIhvcNAQEL
           BQAwIzEhMB8GA1UEAwwYdW5kZXJseWluZy1tb2MtdHJhbnNwb3J0MB4XDTI2MTIw
