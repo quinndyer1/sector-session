@@ -1,0 +1,189 @@
+name: 3:25 closing flow research data
+on:
+  push:
+    branches: [research/closing-flow-data]
+    paths: [.github/workflows/flow-1525-data.yml]
+permissions:
+  contents: read
+concurrency:
+  group: flow-1525-market-research
+  cancel-in-progress: false
+jobs:
+  download:
+    if: github.repository == 'quinndyer1/sector-session'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Prepare archival encryption
+        shell: bash
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/flow-1525"
+          cat > "$RUNNER_TEMP/flow-1525/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEKTCCApGgAwIBAgIUYEGRyNj2in8Po6Cq2LJnwpX/Ll0wDQYJKoZIhvcNAQEL
+          BQAwJDEiMCAGA1UEAwwZZmxvdy0xNTI1LXN0dWR5LXRyYW5zcG9ydDAeFw0yNjEy
+          MDQwNTE4MjNaFw0yNjEyMDYwNTE4MjNaMCQxIjAgBgNVBAMMGWZsb3ctMTUyNS1z
+          dHVkeS10cmFuc3BvcnQwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQCr
+          X6P60bMaj4sG1/RLaYl8XEup2EFEXHk182LrWwgK1vqjLFNIzCYcTs0MqYMyOKPH
+          1kW4J+JXwwPp13mYM2Q56OkaMF1u7VFEO8Cjqc91/cjMI5m4EHZ524/4ykfBZXoi
+          Z5MJiVJZueIfkqrscDFUrm6iTpXAXQksUlCC75Bd+A6xT/gAWBs3sXgbeYx4gkVo
+          lp1HowouCysUN8zCZrCrxMk+IXBPw6wrSCKdEZFFy0omF2u3CaqP+l2qSKWL6+VJ
+          vfsqg3pPPwFSIF3vj/YXoW53P5u2Te3cXPdLcHX+UIzn4cWjnk8qug1XJjuWpKbm
+          h6rPOF92HZ+4CqS4QqPnfLnEyaUbgaL3qapCtMTVLN6xfFvpp2nehn3aexIQpPAB
+          4LWWhvGM3ao7ET7h315W7hwbanlOEzlXYXnUC3eTzbdaYgXF0hSxzkTwbI+j3Gsl
+          5JvD/BtSJ4vLySFkTY4R15cUxjaMnJ+xSwRnncYx8EnD9vSHnQrZ+QT79yscR38C
+          AwEAAaNTMFEwHQYDVR0OBBYEFGFTxREaasGsiJ19w9MMUrI7t3w3MB8GA1UdIwQY
+          MBaAFGFTxREaasGsiJ19w9MMUrI7t3w3MA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZI
+          hvcNAQELBQADggGBADhrns+ydfGcoWX/U0ZRFkl5aojWXagDUjQPEu+8OQwMGHj/
+          tAczcd6NYeOwhOQPN233IHh5d57+oSl10o+iRSmAP5d7kH4KpvaRVkMYUa7Wtkym
+          BGB0kIVNO6omfhM6TpG+c9IWmGpO5KGISicFae4VLMXgKDZkRTxk/RCyeQReOKtA
+          754tkLkd5gfMV/PshWM6Oqe5QS7X6S2oU5lK/7zbgism8C/a8ms/H/RhDO2XOFIk
+          YrDf8psGt7HyMssgSyVJQmtfyZwypBCJVAAHHj94wLI93bBqL2VEz1ofw++LFZXG
+          GwgnVFju+AZAoODBF112rqSahVh6jBMTqDNNFTZ/15irEqMfswEL/Ma8waVsnayS
+          sAw+uir3bYVeIVUfFaxAGx8Wf/nw19Uc1+Nkz2xj79L/xKoxvECh5wezwQAPsL1Y
+          Z3LrMNhI96M7D9ye5WMKNeL4M8hlj0Xg23F/X9JvYA4rbmn0W1c5PFhEfLTUlRI8
+          c1BcbVWms4wIfkEhGg==
+          -----END CERTIFICATE-----
+          CERT
+      - name: Collect bars
+        env:
+          APCA_API_KEY_ID: ${{ secrets.ALPACA_PAPER_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        shell: bash
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/flow-1525"
+          cat > "$d/study_tape.py" <<'PY'
+          """Collect Alpaca SIP stock bars and 3:25 p.m. stock and ETF execution quotes."""
+          from __future__ import annotations
+          
+          from argparse import ArgumentParser
+          from collections import Counter
+          from concurrent.futures import ThreadPoolExecutor
+          from datetime import date, datetime, timedelta
+          import json
+          from pathlib import Path
+          from urllib.parse import urlencode
+          
+          from sector_session.closing_flow_market import Download, NY, local_at, write_csv
+          from sector_session.feed import utc_stamp
+          
+          
+          STOCKS = ("AXTI", "BMNR", "MSTR", "AAOI", "IREN")
+          ROUTES = ("AXTX", "BMNU", "BMNZ", "MSTU", "MSTZ", "AAOX", "IRE", "IREZ")
+          FIRST = date(2025, 5, 1)
+          FIRST_QUOTE = date(2025, 6, 11)
+          LAST = date(2026, 12, 3)
+          BAR_FIELDS = ("symbol", "date", "time", "open", "close", "low", "volume", "timestamp")
+          QUOTE_FIELDS = ("symbol", "date", "side", "bid", "ask", "bid_size", "ask_size", "timestamp")
+          
+          
+          def bars(client, calendar):
+              schedule = {row["date"]: (row["open"], row["close"]) for row in calendar}
+              for year in range(FIRST.year, LAST.year + 1):
+                  begin = max(FIRST, date(year, 1, 1))
+                  end = min(LAST, date(year, 12, 31))
+                  params = dict(symbols=",".join(STOCKS), timeframe="5Min", adjustment="split",
+                                start=utc_stamp(local_at(begin, 0, 0)), end=utc_stamp(local_at(end, 16, 0)))
+                  for symbol, row in client.pages("bars", params):
+                      stamp = datetime.fromisoformat(row["t"]).astimezone(NY)
+                      day = stamp.date().isoformat()
+                      hhmm = stamp.strftime("%H:%M")
+                      session = schedule.get(day)
+                      if session and session[0] <= hhmm < session[1] and begin <= stamp.date() <= end:
+                          yield dict(symbol=symbol, date=day, time=hhmm, open=row["o"], close=row["c"],
+                                     low=row["l"], volume=row["v"], timestamp=row["t"])
+          
+          
+          def quote_window(client, session):
+              day = date.fromisoformat(session["date"])
+              cutoff = local_at(day, 15, 25)
+              params = dict(symbols=",".join(STOCKS + ROUTES), start=utc_stamp(cutoff - timedelta(seconds=30)),
+                            end=utc_stamp(cutoff + timedelta(seconds=5)))
+              before, after = {}, {}
+              for symbol, row in client.pages("quotes", params):
+                  if not (row["bp"] > 0 and row["ap"] >= row["bp"] and row["bs"] > 0 and row["as"] > 0):
+                      continue
+                  stamp = row["t"]
+                  when = datetime.fromisoformat(stamp).astimezone(NY)
+                  precision = stamp[stamp.index(".") + 1 : -1].ljust(9, "0") if "." in stamp else "000000000"
+                  moment = when, precision[-3:]
+                  preceding = moment <= (cutoff, "000")
+                  side = before if preceding else after
+                  earlier = side.get(symbol)
+                  if earlier is None or (moment > earlier[0] if preceding else moment < earlier[0]):
+                      side[symbol] = (moment, row)
+              return [dict(symbol=name, date=day, side=label, bid=q["bp"], ask=q["ap"], bid_size=q["bs"],
+                           ask_size=q["as"], timestamp=q["t"])
+                      for label, rows in (("before", before), ("after", after)) for name, (_, q) in rows.items()]
+          
+          
+          def run(out, work):
+              out.mkdir(exist_ok=False, parents=True)
+              client = Download()
+              calendar = client.paper.request("GET", "/calendar?" + urlencode(dict(start=FIRST, end=LAST)))
+              if not calendar or calendar[-1]["date"] != str(LAST):
+                  raise ValueError("Study cutoff missing from exchange calendar")
+              if work == "bars":
+                  count = write_csv(out / "regular_5min.csv.gz", BAR_FIELDS, bars(client, calendar))
+                  counts = dict(rows=count)
+              else:
+                  queries = [x for x in calendar if x["date"] >= str(FIRST_QUOTE) and x["close"] == "16:00"]
+                  by_symbol = Counter()
+          
+                  def collect(pool):
+                      for i, rows in enumerate(pool.map(lambda session: quote_window(client, session), queries), 1):
+                          by_symbol.update(row["symbol"] for row in rows)
+                          yield from rows
+                          if i % 165 == 0 or i == len(queries):
+                              print(f"Read {i} of {len(queries)} quote windows", flush=True)
+          
+                  with ThreadPoolExecutor(max_workers=8) as pool:
+                      count = write_csv(out / "cutoff_quotes.csv.gz", QUOTE_FIELDS, collect(pool))
+                  counts = dict(rows=count, windows=len(queries), by_symbol=by_symbol)
+              evidence = dict(work=work, feed="sip", first=str(FIRST), first_quote=str(FIRST_QUOTE),
+                              last=str(LAST), **counts)
+              (out / "coverage.json").write_text(json.dumps(evidence, indent=2) + "\n")
+              print(json.dumps(evidence), flush=True)
+          
+          
+          if __name__ == "__main__":
+              parser = ArgumentParser(description=__doc__)
+              parser.add_argument("--work", choices=("bars", "quotes"), required=True)
+              parser.add_argument("--out", type=Path, required=True)
+              args = parser.parse_args()
+              run(args.out, args.work)
+          PY
+          PYTHONPATH="$GITHUB_WORKSPACE" python "$d/study_tape.py" --work bars --out "$d/bars"
+          tar -C "$d" -czf "$d/bars.tgz" bars
+          openssl cms -encrypt -binary -aes256 -in "$d/bars.tgz" -outform DER -out "$d/bars.der" "$d/recipient.pem"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: flow-1525-bars-encrypted
+          path: ${{ runner.temp }}/flow-1525/bars.der
+          retention-days: 1
+          if-no-files-found: error
+      - name: Collect quotes
+        env:
+          APCA_API_KEY_ID: ${{ secrets.ALPACA_PAPER_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        shell: bash
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/flow-1525"
+          PYTHONPATH="$GITHUB_WORKSPACE" python "$d/study_tape.py" --work quotes --out "$d/quotes"
+          tar -C "$d" -czf "$d/quotes.tgz" quotes
+          openssl cms -encrypt -binary -aes256 -in "$d/quotes.tgz" -outform DER -out "$d/quotes.der" "$d/recipient.pem"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: flow-1525-quotes-encrypted
+          path: ${{ runner.temp }}/flow-1525/quotes.der
+          retention-days: 1
+          if-no-files-found: error
