@@ -182,7 +182,7 @@ def usable_short(asset, account, prior, real_time_low, full_regular_coverage):
 
 def build_signals(api, fetch, now, market_open, feed, aum, info, account):
     day = now.date()
-    cut = at(day, 15, 25)
+    cut = datetime.combine(day, START, NY)
     current = bars(fetch, tuple(BOOK), "5Min", market_open, cut-timedelta(microseconds=1), feed=feed)
     nbbo = quotes(api, feed)
     marks_at = datetime.now(NY)
@@ -402,6 +402,11 @@ def supervise(api, day, feed, audit):
         time.sleep(10)
 
 
+def wait_until(point):
+    while (seconds := (point-datetime.now(NY)).total_seconds()) > 0:
+        time.sleep(min(5.0, seconds))
+
+
 def run(api, fetch, mode, cache, audit):
     now, _ = clock(api)
     day = now.date()
@@ -425,9 +430,14 @@ def run(api, fetch, mode, cache, audit):
               f"Share-based fallback {', '.join(fallback) or 'none'}. "
               f"Historical dollar-volume inputs {len(info)} of {len(BOOK)}.")
         return
-    while datetime.now(NY).time() < START:
-        seconds = (at(day, 15, 25)-datetime.now(NY)).total_seconds()
-        time.sleep(max(.01, min(5.0, seconds)))
+    if (len(aum) != len(FUNDS) or any(row["method"] != "prior_day_aum" for row in aum.values())) and (
+            datetime.now(NY).time() < wall(15, 23)):
+        wait_until(at(day, 15, 23))
+        try:
+            aum, info, prior = prepare(api, fetch, day, cal, cache, audit)
+        except (FlowError, BrokerError) as error:
+            journal(audit, "reference_refresh_failed", error=str(error))
+    wait_until(datetime.combine(day, START, NY))
     now, market_open = clock(api)
     if now.date() != day or not market_open or now.time() >= ENTRY_END:
         print("The paper runner missed the 3:25 entry window.")

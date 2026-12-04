@@ -148,6 +148,21 @@ def dated_close(ticker, value, close_prices, prior):
     return hits[0] if len(hits) == 1 else None
 
 
+def dated_assets(ticker, value, prior, read):
+    match = re.fullmatch(r"\$?([\d,.]+)\s*([KMB])?", (value or "").strip(), re.I)
+    if not match:
+        return None
+    amount = number(match.group(1))
+    if not amount:
+        return None
+    multiplier = D({"K": 1000, "M": 1000000, "B": 1000000000}.get((match.group(2) or "").upper(), 1))
+    tolerance = D(1).scaleb(amount.as_tuple().exponent)*multiplier/2
+    matches = {date.fromisoformat(r["date"]) for r in etfiq(ticker, prior, read)
+               if str(prior-timedelta(days=8)) <= r["date"] <= str(prior)
+               and abs(D(r["aum"])-amount*multiplier) <= tolerance}
+    return next(iter(matches)) if len(matches) == 1 else None
+
+
 def issuer_metrics(ticker, read, close_prices, prior):
     """Use dates tied to the issuer's trading/NAV table, never the site clock."""
     from bs4 import BeautifulSoup
@@ -166,7 +181,8 @@ def issuer_metrics(ticker, read, close_prices, prior):
         if not row:
             return []
         section = row.parent
-        day = dated_close(ticker, labelled(section, "Closing Price"), close_prices, prior)
+        day = (dated_close(ticker, labelled(section, "Closing Price"), close_prices, prior)
+               or dated_assets(ticker, labelled(section, "Net Assets"), prior, read))
         item = observation(ticker, day, source, shares=labelled(section, "Shares Outstanding"),
                            nav=labelled(section, "NAV"))
         return [item] if item else []

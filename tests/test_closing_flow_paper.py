@@ -5,7 +5,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from sector_session.broker import BrokerError
-from sector_session.closing_flow_assets import observation, resolve
+from sector_session.closing_flow_assets import dated_assets, observation, resolve
 from sector_session.closing_flow_paper import (
     allocations, at, ensure_order, manage, oid, usable_short,
 )
@@ -57,6 +57,11 @@ class PaperVenue:
 
 
 class ClosingFlowTests(unittest.TestCase):
+    def test_rounded_issuer_assets_can_identify_an_ambiguous_price_date(self):
+        read = lambda _: '{"ticker":"IRE","points":[["2026-12-02",64252051,"aum.json"],["2026-11-30",56560702,"aum.json"]]}'
+        self.assertEqual(dated_assets("IRE", "$64.25M", date(2026, 12, 3), read), date(2026, 12, 2))
+        self.assertIsNone(dated_assets("IRE", "$64.25M", date(2026, 12, 1), read))
+
     def test_prior_exact_aum_wins_and_share_fallback_translates_reverse_split(self):
         prior, old = date(2026, 12, 3), date(2026, 12, 1)
         known = observation("MSTU", old, "issuer", asset=1000, shares=100)
