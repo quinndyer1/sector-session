@@ -1,0 +1,119 @@
+name: Closing flow corporate actions
+on:
+  push:
+    branches: [research/closing-flow-data]
+    paths: [.github/workflows/closing-flow-actions.yml]
+permissions:
+  contents: read
+concurrency:
+  group: closing-flow-actions
+  cancel-in-progress: false
+jobs:
+  download:
+    if: github.repository == 'quinndyer1/sector-session'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Prepare archival encryption
+        shell: bash
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/closing-flow"
+          cat > "$RUNNER_TEMP/closing-flow/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIELzCCApegAwIBAgIUJ9u5+a50Kwc2VsPp9X7cDe4xdIYwDQYJKoZIhvcNAQEL
+          BQAwJzElMCMGA1UEAwwcY2xvc2luZy1mbG93LXJlc2VhcmNoLWV4cG9ydDAeFw0y
+          NjEyMDQwMzUxMDRaFw0yNjEyMDkwMzUxMDRaMCcxJTAjBgNVBAMMHGNsb3Npbmct
+          Zmxvdy1yZXNlYXJjaC1leHBvcnQwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGK
+          AoIBgQCJ+LAQswKBRKkUbqfVf/8eT52ZgvZhW8H/PavtzaprcGZTUt7ue3LZWTex
+          1FEmIQGVSWtb9vGhQPmNIOASPVCY5q4k42y/aRTAyS7HyBdjTRR8ePWFHAXmfOLu
+          UkggawYJfavMDx2oEvm79jACf7jyhvF7FNatgh4FjemtOGx8fZRygj1sG8QPDora
+          1LfKJNW3Su5q+IaELD4SSv8EirrdoLGFrTSjLlakXMiDd82BlxxrKAoyS8kuOHyf
+          LUxYPzsV2raB3r0qx2/YnIMlHqPlI5P4nzZx3GsHMAOTpzHrDsguWNAQZiYziycH
+          2l3xVHGDpGTLFSclGqslDc2A2esvg+eQbIC4S2gGmBI0zcAJNYTaknlzs4SpNmAz
+          NpM9Jg4VSpsfYV5Oure6P+r2pM/wi94bAK03jmN+e645WcGcTT3VsEtNL0F3Twnq
+          od8UlOKj3jFQT0wdi++mZccOd8jq5VUtdf65cF9rrdLQSHdcFxI+LzM3oidFj5W0
+          2D9y93MCAwEAAaNTMFEwHQYDVR0OBBYEFJVHXwgsOwnyGJ79zAo8W0ejHmLCMB8G
+          A1UdIwQYMBaAFJVHXwgsOwnyGJ79zAo8W0ejHmLCMA8GA1UdEwEB/wQFMAMBAf8w
+          DQYJKoZIhvcNAQELBQADggGBADDALvltwJAJZIrpE6hSVCllVuxrRMriYkRGVyyB
+          gJ8BiVwu88vEsmU4X/3FD+WJd5Lt7pPo+NBg9WV9ph6EwxEApi4ylKa3MySkpigA
+          71eUa9726pZVCwzI8fzP5zcSk+Hj/UabQPRe8ihp+VQsSKygiYby2rC6PisLvfBU
+          eTXloJGtVZhClv/ro3/Ehl9V+rbLO49iF8PreN42cyOEJ6Bb/qNx5P2hoIC8HYXi
+          Rk+NT5w1iRIDoi+j57arFuKocZhDVkLo/stCI4Vr3w8zERen7WAB7TM5oruUCtWY
+          wkRieXR37T7mejeu80ZUcyNZOWBao1dd/Tuk8oS/JPCzL0zTVAYiYFLP72nxBdL/
+          hmqqOHaQrd2Zxb+03Q3nC21k4KDaofEd3mtK9+QTVZBusjU6xIqEqLb3jH95AMie
+          OEIw50HvRYVKqdimVxfUzfJrTIn9nwbet36N4in95ugKkrtCm5gW0FiacpLLsbiA
+          R/QYDmZ0oeFDj/tKsnTTaoMltw==
+          -----END CERTIFICATE-----
+          CERT
+      - name: Fetch raw close checks and corporate actions
+        env:
+          APCA_API_KEY_ID: ${{ secrets.ALPACA_PAPER_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        shell: bash
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/closing-flow"
+          python - "$d/aux" <<'PY'
+          """Download split-unit checks and ex-date cash for the closing-flow replay."""
+          from datetime import datetime
+          import json
+          from pathlib import Path
+          import sys
+          from urllib.parse import urlencode
+          
+          from sector_session.broker import DATA
+          from sector_session.feed import utc_stamp
+          from sector_session.closing_flow_market import (
+              FIRST, LAST, NY, ROUTES, UNDERLYINGS, Download, local_at, write_csv,
+          )
+          
+          
+          def run(out):
+              out.mkdir(exist_ok=False, parents=True)
+              client = Download()
+              start = utc_stamp(local_at(FIRST, 0, 0))
+              end = utc_stamp(local_at(LAST, 16, 0))
+              symbols = sorted(ROUTES | UNDERLYINGS)
+              params = dict(symbols=",".join(symbols), timeframe="1Day", start=start, end=end)
+          
+              def rows():
+                  for symbol, bar in client.pages("bars", dict(params, adjustment="raw")):
+                      day = datetime.fromisoformat(bar["t"]).astimezone(NY).date()
+                      if FIRST <= day <= LAST:
+                          yield dict(symbol=symbol, date=day, open=bar["o"], close=bar["c"], volume=bar["v"])
+          
+              total = write_csv(out / "daily_raw.csv.gz", ("symbol", "date", "open", "close", "volume"), rows())
+              query = dict(symbols=",".join(symbols), start=FIRST, end=LAST, limit=1000,
+                           types="cash_dividend,capital_gains_distribution,forward_split,reverse_split")
+              actions = {}
+              while True:
+                  page = client.paper._request(DATA.removesuffix("/v2"), "GET", "/v1/corporate-actions?" + urlencode(query))
+                  if not isinstance(page.get("corporate_actions"), dict):
+                      raise ValueError("Unexpected corporate-actions schema")
+                  for kind, events in page["corporate_actions"].items():
+                      actions.setdefault(kind, []).extend(events)
+                  if not page.get("next_page_token"):
+                      break
+                  query["page_token"] = page["next_page_token"]
+              (out / "actions.json").write_text(json.dumps(actions, indent=2) + "\n")
+              print(total, {k: len(v) for k, v in actions.items()})
+          
+          
+          if __name__ == "__main__":
+              run(Path(sys.argv[1]))
+          PY
+          tar -C "$d" -czf "$d/aux.tgz" aux
+          openssl cms -encrypt -binary -aes256 -in "$d/aux.tgz" -outform DER -out "$d/aux.der" "$d/recipient.pem"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: closing-flow-aux-encrypted
+          path: ${{ runner.temp }}/closing-flow/aux.der
+          retention-days: 1
+          if-no-files-found: error
