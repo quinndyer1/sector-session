@@ -1,0 +1,53 @@
+name: Paper closing-flow account readiness
+on:
+  push:
+    branches: [research/closing-flow-data]
+    paths: [.github/workflows/paper-flow-readiness.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'quinndyer1/sector-session'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Read paper account capabilities
+        env:
+          APCA_API_KEY_ID: ${{ secrets.ALPACA_PAPER_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        run: |
+          python - <<'PY'
+          from decimal import Decimal
+          from datetime import datetime,timedelta
+          from urllib.parse import urlencode
+          from sector_session.broker import PaperAPI, DATA
+          import json
+          api=PaperAPI()
+          symbols={'BMNR','IREN','MSTR'}
+          acct=api.request('GET','/account')
+          held=api.request('GET','/positions')
+          orders=api.request('GET','/orders?status=open')
+          status=dict(active=acct['status']=='ACTIVE',blocked=acct['trading_blocked'],
+                      shorting_enabled=acct['shorting_enabled'],has_positive_equity=Decimal(acct['equity'])>0,
+                      has_positive_buying_power=Decimal(acct['buying_power'])>0,
+                      cash_capacity_5pct=Decimal(acct['cash'])>=Decimal(acct['equity'])*Decimal('.05'),
+                      position_count=len(held),m2_holdings=sum(p['symbol'] in {'SPY','UPRO','SGOV'} for p in held),
+                      target_positions=sum(x['symbol'] in symbols for x in held),
+                      target_open_orders=sum(x['symbol'] in symbols for x in orders))
+          for feed in ('sip','iex'):
+              try:
+                  q=api._request(DATA,'GET','/stocks/quotes/latest?'+urlencode(dict(symbols=','.join(sorted(symbols)),feed=feed)))
+                  status[feed+'_latest_quotes']=sorted(q.get('quotes',{}))
+              except RuntimeError as e:
+                  status[feed+'_latest_quotes']=str(e)
+          for name in sorted(symbols):
+              a=api.request('GET','/assets/'+name)
+              status[name]={'tradable':a.get('tradable'),'shortable':a.get('shortable'),'easy_to_borrow':a.get('easy_to_borrow')}
+          print(json.dumps(status))
+          PY
