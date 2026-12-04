@@ -1,0 +1,129 @@
+name: Closing flow auction prices
+on:
+  push:
+    branches: [research/closing-flow-data]
+    paths: [.github/workflows/closing-flow-auctions.yml]
+permissions:
+  contents: read
+concurrency:
+  group: closing-flow-auctions
+  cancel-in-progress: false
+jobs:
+  download:
+    if: github.repository == 'quinndyer1/sector-session'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Prepare archival encryption
+        shell: bash
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/closing-flow"
+          cat > "$RUNNER_TEMP/closing-flow/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIELzCCApegAwIBAgIUJ9u5+a50Kwc2VsPp9X7cDe4xdIYwDQYJKoZIhvcNAQEL
+          BQAwJzElMCMGA1UEAwwcY2xvc2luZy1mbG93LXJlc2VhcmNoLWV4cG9ydDAeFw0y
+          NjEyMDQwMzUxMDRaFw0yNjEyMDkwMzUxMDRaMCcxJTAjBgNVBAMMHGNsb3Npbmct
+          Zmxvdy1yZXNlYXJjaC1leHBvcnQwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGK
+          AoIBgQCJ+LAQswKBRKkUbqfVf/8eT52ZgvZhW8H/PavtzaprcGZTUt7ue3LZWTex
+          1FEmIQGVSWtb9vGhQPmNIOASPVCY5q4k42y/aRTAyS7HyBdjTRR8ePWFHAXmfOLu
+          UkggawYJfavMDx2oEvm79jACf7jyhvF7FNatgh4FjemtOGx8fZRygj1sG8QPDora
+          1LfKJNW3Su5q+IaELD4SSv8EirrdoLGFrTSjLlakXMiDd82BlxxrKAoyS8kuOHyf
+          LUxYPzsV2raB3r0qx2/YnIMlHqPlI5P4nzZx3GsHMAOTpzHrDsguWNAQZiYziycH
+          2l3xVHGDpGTLFSclGqslDc2A2esvg+eQbIC4S2gGmBI0zcAJNYTaknlzs4SpNmAz
+          NpM9Jg4VSpsfYV5Oure6P+r2pM/wi94bAK03jmN+e645WcGcTT3VsEtNL0F3Twnq
+          od8UlOKj3jFQT0wdi++mZccOd8jq5VUtdf65cF9rrdLQSHdcFxI+LzM3oidFj5W0
+          2D9y93MCAwEAAaNTMFEwHQYDVR0OBBYEFJVHXwgsOwnyGJ79zAo8W0ejHmLCMB8G
+          A1UdIwQYMBaAFJVHXwgsOwnyGJ79zAo8W0ejHmLCMA8GA1UdEwEB/wQFMAMBAf8w
+          DQYJKoZIhvcNAQELBQADggGBADDALvltwJAJZIrpE6hSVCllVuxrRMriYkRGVyyB
+          gJ8BiVwu88vEsmU4X/3FD+WJd5Lt7pPo+NBg9WV9ph6EwxEApi4ylKa3MySkpigA
+          71eUa9726pZVCwzI8fzP5zcSk+Hj/UabQPRe8ihp+VQsSKygiYby2rC6PisLvfBU
+          eTXloJGtVZhClv/ro3/Ehl9V+rbLO49iF8PreN42cyOEJ6Bb/qNx5P2hoIC8HYXi
+          Rk+NT5w1iRIDoi+j57arFuKocZhDVkLo/stCI4Vr3w8zERen7WAB7TM5oruUCtWY
+          wkRieXR37T7mejeu80ZUcyNZOWBao1dd/Tuk8oS/JPCzL0zTVAYiYFLP72nxBdL/
+          hmqqOHaQrd2Zxb+03Q3nC21k4KDaofEd3mtK9+QTVZBusjU6xIqEqLb3jH95AMie
+          OEIw50HvRYVKqdimVxfUzfJrTIn9nwbet36N4in95ugKkrtCm5gW0FiacpLLsbiA
+          R/QYDmZ0oeFDj/tKsnTTaoMltw==
+          -----END CERTIFICATE-----
+          CERT
+      - name: Fetch listing-venue auction prints
+        env:
+          APCA_API_KEY_ID: ${{ secrets.ALPACA_PAPER_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        shell: bash
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/closing-flow"
+          python - "$d/auction" <<'PY'
+          """Download official-market auction records and the exchange roster for the replay."""
+          from datetime import date, timedelta
+          import json
+          from pathlib import Path
+          import sys
+          from urllib.parse import urlencode
+          
+          from sector_session.broker import DATA
+          from sector_session.feed import utc_stamp
+          from sector_session.closing_flow_market import (
+              FIRST, LAST, ROUTES, UNDERLYINGS, Download, local_at, write_csv,
+          )
+          
+          
+          def run(out):
+              out.mkdir(exist_ok=False, parents=True)
+              client = Download()
+              symbols = sorted(ROUTES | UNDERLYINGS)
+              assets = {}
+              for status in ("active", "inactive"):
+                  roster = client.paper.request("GET", f"/assets?status={status}&asset_class=us_equity")
+                  for a in roster:
+                      if a["symbol"] in symbols:
+                          assets.setdefault(a["symbol"], a["exchange"])
+              (out / "exchange_roster.json").write_text(json.dumps(assets, indent=2) + "\n")
+          
+              def rows():
+                  for i in range(0, len(symbols), 6):
+                      for year in range(FIRST.year, LAST.year+1):
+                          first, last = max(FIRST, date(year, 1, 1)), min(LAST, date(year, 12, 31))
+                          start_time, end_time = utc_stamp(local_at(first, 0, 0)), utc_stamp(local_at(last, 17, 0))
+                          q = dict(symbols=",".join(symbols[i:i+6]), start=start_time, end=end_time, limit=3000, asof="-")
+                          for _ in range(100):
+                              page = client.paper._request(DATA, "GET", "/stocks/auctions?" + urlencode(q))
+                              data = page.get("auctions")
+                              if not isinstance(data, dict):
+                                  raise ValueError("Unexpected historical auctions response")
+                              for symbol, items in data.items():
+                                  for day in items:
+                                      if not str(first) <= day["d"] <= str(last):
+                                          continue
+                                      for key, label in (("o", "open"), ("c", "close")):
+                                          for e in day.get(key) or []:
+                                              yield dict(symbol=symbol, date=day["d"], side=label, timestamp=e["t"],
+                                                         venue=e["x"], price=e["p"], shares=e["s"], flag=e["c"])
+                              if not page.get("next_page_token"):
+                                  break
+                              q["page_token"] = page["next_page_token"]
+                          else:
+                              raise ValueError("Auction pagination failed to terminate")
+              count = write_csv(out / "auctions.csv.gz",
+                                ("symbol", "date", "side", "timestamp", "venue", "price", "shares", "flag"), rows())
+              print(f"Pulled {count} auction records and {len(assets)} exchange assignments")
+          
+          
+          if __name__ == "__main__":
+              run(Path(sys.argv[1]))
+          PY
+          tar -C "$d" -czf "$d/auction.tgz" auction
+          openssl cms -encrypt -binary -aes256 -in "$d/auction.tgz" -outform DER -out "$d/auction.der" "$d/recipient.pem"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: closing-flow-auction-encrypted
+          path: ${{ runner.temp }}/closing-flow/auction.der
+          retention-days: 1
+          if-no-files-found: error
