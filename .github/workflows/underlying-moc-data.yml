@@ -1,0 +1,213 @@
+name: Underlying MOC research data
+on:
+  push:
+    branches: [research/closing-flow-data]
+    paths: [.github/workflows/underlying-moc-data.yml]
+permissions:
+  contents: read
+concurrency:
+  group: underlying-moc-market-research
+  cancel-in-progress: false
+jobs:
+  download:
+    if: github.repository == 'quinndyer1/sector-session'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Prepare archival encryption
+        shell: bash
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/underlying-moc"
+          cat > "$RUNNER_TEMP/closing-flow/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEJzCCAo+gAwIBAgIUAjL+sCX4u8h5mpooD3zKTUIZoykwDQYJKoZIhvcNAQEL
+          BQAwIzEhMB8GA1UEAwwYdW5kZXJseWluZy1tb2MtdHJhbnNwb3J0MB4XDTI2MTIw
+          NDA0NDk1NFoXDTI2MTIwNjA0NDk1NFowIzEhMB8GA1UEAwwYdW5kZXJseWluZy1t
+          b2MtdHJhbnNwb3J0MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA28Cw
+          LT20nqfgnDRsAsIdZy0LDeRu1Cet7PYOkCMyYyBl50ZQjBZvJerPjJFCwx4LwEPB
+          rGgm4cn+6VN1ob8daQE9nzP/Sv3DXEz2pViuIkONz0XtOZXbibpaP0kwElZF56Mu
+          iv/TxPYU32CrM6Mao9hH3XWymQX5YFbAIa1zS1xqRQiGT2IqSB/KFaeb2WBS6m1b
+          9x4QfnyujqaxTR0q2UiCumyc4+Rj51hIMUqSmDBDSCiVhb/o5+lAfS5txBg6XRjn
+          CX7DKt1Xh81ePQIeBT3QhjGDqyjlsflm3ZKRU8Mf+12ba7LxMunLvnnD6/yPq3Kz
+          3zBKZobQifSyUq3qjfXIZmnE2AYWjikZ2n7Q09Hs6nV48mUulWALgujxgnJiqxjN
+          Zt2d1gRd7SjW8RMx5uCg0W4FNsTgr0Q1nW0/ER82iUfEUre94eSone1NDpDFdjEX
+          w1iBY5FZMP2CR3pmdYyNNC1Q0dhT+htTqjiJ2CddzSSm76KuKWGmVa66MpjpAgMB
+          AAGjUzBRMB0GA1UdDgQWBBTCBdJRrhEIhtwmqgpI0fu1r2RVRzAfBgNVHSMEGDAW
+          gBTCBdJRrhEIhtwmqgpI0fu1r2RVRzAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3
+          DQEBCwUAA4IBgQDTtDc3HJu+XAMjrOq8YmY90c4FbrfjQx2TC5+zkq/8r/kHiNma
+          XeB1QpqLn8la9MwTmIn9EvNruJu3S0YLJ2J9fE9lvyOp/gjLi+WR1LwugFdO37fl
+          vkUDh9bmPCVsDwOUWYji7D7hcnraV/tQpVJWRxaVeU8mUw4oO55AULct3DycvNXr
+          98DT9QOkANGBW/6Tf7yf2jz8X9MTB+lR4pen3AoVBmnCKTcbSewyH/S3vtWPpFYU
+          Wb7KO/fCrRkuAD5smYQxLvzlvBZzEL7XhuOjBmEBdyjDWDgpLjC8LHd2vaMM6eyW
+          OXtqa+/tAzSUCq/TgkCVs9RwN4g52Y64cbFeXvSxNyDTJjAmUxPgQCyyso9Dtzox
+          WZgXaHtU2dm+CXKp4s+2t/tHilvaBXo2B76gIrbLb/A9IUkB2bDi98HTHovxCYID
+          uETyFccWqBiQ/NhbIXQz91zCc3SrDuugTQwr0QensBD3xvEINvk9eGuZ6SCu1DL7
+          QH1jLH2MqhlY71Y=
+          -----END CERTIFICATE-----
+          CERT
+      - name: Collect quotes-recent
+        env:
+          APCA_API_KEY_ID: ${{ secrets.ALPACA_PAPER_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        shell: bash
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/underlying-moc"
+          cat > "$d/study_tape.py" <<'PY'
+          """Read historical Alpaca bars and cutoff NBBO for the closing-auction study."""
+          from __future__ import annotations
+          
+          from argparse import ArgumentParser
+          from collections import Counter
+          from concurrent.futures import ThreadPoolExecutor
+          from datetime import date, datetime, time
+          import json
+          from pathlib import Path
+          from urllib.parse import urlencode
+          
+          from sector_session.closing_flow_market import Download, NY, local_at, write_csv
+          from sector_session.feed import utc_stamp
+          
+          
+          STOCKS = ("IREN", "MSTR", "NVDA")
+          ETF_PAIRS = ("IRE", "IREZ", "MSTU", "MSTZ", "NVDL", "NVDS")
+          CUTOFFS = ((15, 0), (15, 10), (15, 30))
+          BAR_FIELDS = ("symbol", "date", "time", "open", "close", "low", "volume", "timestamp")
+          QUOTE_FIELDS = ("symbol", "date", "cutoff", "side", "bid", "ask", "bid_size", "ask_size", "timestamp")
+          FIRST = date(2022, 6, 1)
+          LAST = date(2026, 12, 3)
+          QUOTE_FIRST = date(2025, 6, 11)
+          RECENT_FIRST = date(2026, 10, 1)
+          
+          
+          def sessions(client):
+              return client.paper.request("GET", "/calendar?" + urlencode(dict(start=FIRST, end=LAST)))
+          
+          
+          def bars(client, calendar):
+              schedule = {row["date"]: (row["open"], row["close"]) for row in calendar}
+              for year in range(FIRST.year, LAST.year + 1):
+                  start, end = max(FIRST, date(year, 1, 1)), min(LAST, date(year, 12, 31))
+                  params = dict(symbols=",".join(STOCKS), timeframe="10Min", adjustment="split",
+                                start=utc_stamp(local_at(start, 0, 0)), end=utc_stamp(local_at(end, 16, 0)))
+                  for symbol, row in client.pages("bars", params):
+                      stamp = datetime.fromisoformat(row["t"]).astimezone(NY)
+                      day = stamp.date().isoformat()
+                      hhmm = stamp.strftime("%H:%M")
+                      window = schedule.get(day)
+                      if window and window[0] <= hhmm < window[1] and start <= stamp.date() <= end:
+                          yield dict(symbol=symbol, date=day, time=hhmm, open=row["o"], close=row["c"],
+                                     low=row["l"], volume=row["v"], timestamp=row["t"])
+          
+          
+          def quotes(client, session, cutoff):
+              from datetime import timedelta
+          
+              d = date.fromisoformat(session["date"])
+              stamp = local_at(d, *cutoff)
+              sym = STOCKS + ETF_PAIRS if cutoff == (15, 30) else STOCKS
+              args = dict(symbols=",".join(sym), start=utc_stamp(stamp - timedelta(seconds=12)),
+                          end=utc_stamp(stamp + timedelta(seconds=5)))
+              before, after = {}, {}
+              for symbol, row in client.pages("quotes", args):
+                  when = datetime.fromisoformat(row["t"]).astimezone(NY)
+                  if not (row["bp"] > 0 and row["ap"] >= row["bp"] and row["bs"] > 0 and row["as"] > 0):
+                      continue
+                  slots = before if when <= stamp else after
+                  current = slots.get(symbol)
+                  if current is None or (when > current[0] if when <= stamp else when < current[0]):
+                      slots[symbol] = (when, row)
+              return [dict(symbol=sym, date=d, cutoff=stamp.strftime("%H:%M"), side=side,
+                           bid=q["bp"], ask=q["ap"], bid_size=q["bs"], ask_size=q["as"], timestamp=q["t"])
+                      for side, data in (("before", before), ("after", after)) for sym, (_, q) in data.items()]
+          
+          
+          def run(out, work):
+              out.mkdir(exist_ok=False, parents=True)
+              client = Download()
+              calendar = sessions(client)
+              if not calendar or calendar[-1]["date"] != str(LAST):
+                  raise ValueError("Cutoff missing from exchange calendar")
+              if work == "bars":
+                  count = write_csv(out / "regular_10min.csv.gz", BAR_FIELDS, bars(client, calendar))
+                  counts = dict(rows=count)
+              else:
+                  start, end = ((RECENT_FIRST, LAST) if work == "quotes-recent" else (QUOTE_FIRST, RECENT_FIRST))
+                  queries = [(s, cutoff) for s in calendar if s["close"] == "16:00"
+                             and start <= date.fromisoformat(s["date"]) <= end
+                             and (work != "quotes-older" or s["date"] != str(RECENT_FIRST)) for cutoff in CUTOFFS]
+                  per_symbol = Counter()
+          
+                  def records(pool):
+                      for idx, rows in enumerate(pool.map(lambda x: quotes(client, *x), queries), 1):
+                          per_symbol.update(row["symbol"] for row in rows)
+                          yield from rows
+                          if idx % 180 == 0 or idx == len(queries):
+                              print(f"Processed {idx}/{len(queries)} quote windows", flush=True)
+          
+                  with ThreadPoolExecutor(max_workers=8) as pool:
+                      count = write_csv(out / "cutoff_quotes.csv.gz", QUOTE_FIELDS, records(pool))
+                  counts = dict(rows=count, by_symbol=per_symbol, windows=len(queries),
+                                quote_start=str(start), quote_end=str(end))
+              status = dict(work=work, feed="sip", first=str(FIRST), last=str(LAST), **counts)
+              (out / "coverage.json").write_text(json.dumps(status, indent=2) + "\n")
+              print(json.dumps(status), flush=True)
+          
+          
+          if __name__ == "__main__":
+              parser = ArgumentParser(description=__doc__)
+              parser.add_argument("--work", choices=("bars", "quotes-recent", "quotes-older"), required=True)
+              parser.add_argument("--out", type=Path, required=True)
+              args = parser.parse_args()
+              run(args.out, args.work)
+          PY
+          PYTHONPATH="$GITHUB_WORKSPACE" python "$d/study_tape.py" --work quotes-recent --out "$d/quotes-recent"
+          tar -C "$d" -czf "$d/quotes-recent.tgz" quotes-recent
+          openssl cms -encrypt -binary -aes256 -in "$d/quotes-recent.tgz" -outform DER -out "$d/quotes-recent.der" "$d/recipient.pem"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: underlying-moc-quotes-recent-encrypted
+          path: ${{ runner.temp }}/underlying-moc/quotes-recent.der
+          retention-days: 1
+          if-no-files-found: error
+      - name: Collect bars
+        env:
+          APCA_API_KEY_ID: ${{ secrets.ALPACA_PAPER_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        shell: bash
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/underlying-moc"
+          PYTHONPATH="$GITHUB_WORKSPACE" python "$d/study_tape.py" --work bars --out "$d/bars"
+          tar -C "$d" -czf "$d/bars.tgz" bars
+          openssl cms -encrypt -binary -aes256 -in "$d/bars.tgz" -outform DER -out "$d/bars.der" "$d/recipient.pem"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: underlying-moc-bars-encrypted
+          path: ${{ runner.temp }}/underlying-moc/bars.der
+          retention-days: 1
+          if-no-files-found: error
+      - name: Collect quotes-older
+        env:
+          APCA_API_KEY_ID: ${{ secrets.ALPACA_PAPER_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
+        shell: bash
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/underlying-moc"
+          PYTHONPATH="$GITHUB_WORKSPACE" python "$d/study_tape.py" --work quotes-older --out "$d/quotes-older"
+          tar -C "$d" -czf "$d/quotes-older.tgz" quotes-older
+          openssl cms -encrypt -binary -aes256 -in "$d/quotes-older.tgz" -outform DER -out "$d/quotes-older.der" "$d/recipient.pem"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: underlying-moc-quotes-older-encrypted
+          path: ${{ runner.temp }}/underlying-moc/quotes-older.der
+          retention-days: 1
+          if-no-files-found: error
