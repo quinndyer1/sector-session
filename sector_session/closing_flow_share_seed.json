@@ -1,0 +1,29 @@
+[
+  {
+    "ticker": "MSTU",
+    "date": "2026-08-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1771146/000199937126024793/rex-ncsr_083126.htm",
+    "basis": "issuer_filing",
+    "aum": null,
+    "shares": "16736860",
+    "share_type": "reported_shares"
+  },
+  {
+    "ticker": "MSTZ",
+    "date": "2026-08-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1771146/000199937126024793/rex-ncsr_083126.htm",
+    "basis": "issuer_filing",
+    "aum": null,
+    "shares": "15110000",
+    "share_type": "reported_shares"
+  },
+  {
+    "ticker": "BMNU",
+    "date": "2026-07-10",
+    "source": "https://www.sec.gov/Archives/edgar/data/1771146/000121390026098002/ea0301583-01_ncsrs.htm",
+    "basis": "issuer_filing",
+    "aum": null,
+    "shares": "243890000",
+    "share_type": "reported_shares"
+  }
+]
