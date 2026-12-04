@@ -1,11 +1,119 @@
 [
   {
+    "ticker": "BMNG",
+    "date": "2026-12-02",
+    "source": "https://leverageshares.com/us/etfs/leverage-shares-2x-long-bmnr-daily-etf/",
+    "basis": "issuer_seed",
+    "aum": null,
+    "shares": "2754724",
+    "share_type": "reported_shares"
+  },
+  {
+    "ticker": "BMNU",
+    "date": "2026-07-10",
+    "source": "https://www.sec.gov/Archives/edgar/data/1771146/000121390026098002/ea0301583-01_ncsrs.htm",
+    "basis": "issuer_filing",
+    "aum": null,
+    "shares": "243890000",
+    "share_type": "reported_shares"
+  },
+  {
+    "ticker": "BMNZ",
+    "date": "2026-12-02",
+    "source": "https://www.defianceetfs.com/bmnz/",
+    "basis": "issuer_seed",
+    "aum": null,
+    "shares": "1780000",
+    "share_type": "reported_shares"
+  },
+  {
+    "ticker": "BNMC",
+    "date": "2026-12-02",
+    "source": "https://corgiam.com/api/data/funds/BNMC/daily-nav?limit=16",
+    "basis": "issuer_seed",
+    "aum": null,
+    "shares": "15000",
+    "share_type": "nav_implied_shares"
+  },
+  {
+    "ticker": "IRE",
+    "date": "2026-12-02",
+    "source": "https://www.defianceetfs.com/ire/",
+    "basis": "issuer_seed",
+    "aum": null,
+    "shares": "68427477",
+    "share_type": "reported_shares"
+  },
+  {
+    "ticker": "IREC",
+    "date": "2026-12-02",
+    "source": "https://corgiam.com/api/data/funds/IREC/daily-nav?limit=16",
+    "basis": "issuer_seed",
+    "aum": null,
+    "shares": "40000",
+    "share_type": "nav_implied_shares"
+  },
+  {
+    "ticker": "IREG",
+    "date": "2026-12-02",
+    "source": "https://leverageshares.com/us/etfs/leverage-shares-2x-long-iren-daily-etf/",
+    "basis": "issuer_seed",
+    "aum": null,
+    "shares": "16850000",
+    "share_type": "reported_shares"
+  },
+  {
+    "ticker": "IREX",
+    "date": "2026-12-03",
+    "source": "https://axsetf.filepoint.live/assets/data/BBH_AXS_ETF_PVAL_WEB.20261203.csv",
+    "basis": "issuer_seed",
+    "aum": null,
+    "shares": "944582",
+    "share_type": "reported_shares"
+  },
+  {
+    "ticker": "IREZ",
+    "date": "2026-12-03",
+    "source": "https://axsetf.filepoint.live/assets/data/BBH_AXS_ETF_PVAL_WEB.20261203.csv",
+    "basis": "issuer_seed",
+    "aum": null,
+    "shares": "593317",
+    "share_type": "reported_shares"
+  },
+  {
+    "ticker": "MSTC",
+    "date": "2026-12-02",
+    "source": "https://corgiam.com/api/data/funds/MSTC/daily-nav?limit=16",
+    "basis": "issuer_seed",
+    "aum": null,
+    "shares": "15000",
+    "share_type": "nav_implied_shares"
+  },
+  {
+    "ticker": "MSTP",
+    "date": "2026-12-03",
+    "source": "https://graniteshares.com/etfs/mstp/",
+    "basis": "issuer_seed",
+    "aum": null,
+    "shares": "760000",
+    "share_type": "nav_implied_shares"
+  },
+  {
     "ticker": "MSTU",
     "date": "2026-08-31",
     "source": "https://www.sec.gov/Archives/edgar/data/1771146/000199937126024793/rex-ncsr_083126.htm",
     "basis": "issuer_filing",
     "aum": null,
     "shares": "16736860",
+    "share_type": "reported_shares"
+  },
+  {
+    "ticker": "MSTX",
+    "date": "2026-12-02",
+    "source": "https://www.defianceetfs.com/mstx/",
+    "basis": "issuer_seed",
+    "aum": null,
+    "shares": "26975464",
     "share_type": "reported_shares"
   },
   {
@@ -18,12 +126,12 @@
     "share_type": "reported_shares"
   },
   {
-    "ticker": "BMNU",
-    "date": "2026-07-10",
-    "source": "https://www.sec.gov/Archives/edgar/data/1771146/000121390026098002/ea0301583-01_ncsrs.htm",
-    "basis": "issuer_filing",
+    "ticker": "SMST",
+    "date": "2026-12-02",
+    "source": "https://www.defianceetfs.com/smst/",
+    "basis": "issuer_seed",
     "aum": null,
-    "shares": "243890000",
+    "shares": "912976",
     "share_type": "reported_shares"
   }
 ]

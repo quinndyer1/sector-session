@@ -425,6 +425,10 @@ def run(api, fetch, mode, cache, audit):
         feed = source_feed(api)
         unavailable = [s for s in BOOK if not all(t in aum for t in BOOK[s])]
         fallback = sorted(s for s,r in aum.items() if r["method"] == "shares_times_prior_close")
+        if unavailable or len(info) != len(BOOK):
+            raise FlowError(f"Read-only data check incomplete for {prior}. "
+                            f"Complete AUM books {len(BOOK)-len(unavailable)} of {len(BOOK)}. "
+                            f"Missing input names {', '.join(sorted(set(unavailable) | (BOOK.keys()-info.keys())))}.")
         print(f"Read-only check passed for {prior}. Live feed {feed}. "
               f"Complete AUM books {len(BOOK)-len(unavailable)} of {len(BOOK)}. "
               f"Share-based fallback {', '.join(fallback) or 'none'}. "
@@ -437,6 +441,8 @@ def run(api, fetch, mode, cache, audit):
             aum, info, prior = prepare(api, fetch, day, cal, cache, audit)
         except (FlowError, BrokerError) as error:
             journal(audit, "reference_refresh_failed", error=str(error))
+    if not any(s in info and all(f in aum for f in BOOK[s]) for s in BOOK):
+        raise FlowError("No complete ETF book and underlying data are available for this paper session")
     wait_until(datetime.combine(day, START, NY))
     now, market_open = clock(api)
     if now.date() != day or not market_open or now.time() >= ENTRY_END:

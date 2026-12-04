@@ -9,6 +9,7 @@ from pathlib import Path
 import csv
 import json
 import re
+from time import sleep
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -28,12 +29,19 @@ D = Decimal
 
 
 def fetch(url):
-    try:
-        request = Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "*/*"})
-        with urlopen(request, timeout=8) as response:
-            return response.read(14_000_000).decode("utf-8-sig")
-    except (HTTPError, URLError, OSError, UnicodeError):
-        return ""
+    for attempt in range(2):
+        try:
+            request = Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "*/*"})
+            with urlopen(request, timeout=8) as response:
+                return response.read(14_000_000).decode("utf-8-sig")
+        except HTTPError as error:
+            if error.code not in (429, 500, 502, 503, 504):
+                return ""
+        except (URLError, OSError, UnicodeError):
+            pass
+        if attempt == 0:
+            sleep(.75)
+    return ""
 
 
 def number(x):
@@ -65,6 +73,7 @@ def observation(ticker, day, source, *, asset=None, shares=None, nav=None, basis
         share_type = "nav_implied_shares"
     if asset is None and shares and nav:
         asset = shares * nav
+        basis = "issuer_nav"
     if not asset and not shares:
         return None
     return dict(ticker=ticker, date=day.isoformat(), source=source, basis=basis,
@@ -245,7 +254,7 @@ def collect(prior, path, *, read=fetch, seed=(), close_prices=None):
 
 def resolve(observed, prior, raw_prices, split_prices, corporate_actions):
     """Prefer prior-date AUM, then shares translated into prior-date share units."""
-    public = {"issuer": 0, "etfiq": 1, "etfiq_start": 2}
+    public = {"issuer": 0, "etfiq": 1, "etfiq_start": 2, "issuer_nav": 3}
     resolved, missing = {}, []
     for ticker in FUNDS:
         rows = [r for r in observed if r["ticker"] == ticker and r["date"] <= str(prior)]
